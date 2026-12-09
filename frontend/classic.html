@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cyber">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SysPulse OS — Enterprise Linux Command Center</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Ambient Animated Backdrop -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Command Palette Modal (Ctrl+K) -->
+  <div id="cmd-modal" class="cmd-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="cmd-box glass">
+      <div class="cmd-head">
+        <span class="cmd-icon">⌘</span>
+        <input type="text" id="cmd-input" placeholder="Type a command or jump to module... (e.g. pdf, audit, theme, processes)" autocomplete="off" />
+        <kbd class="kbd">ESC</kbd>
+      </div>
+      <div id="cmd-list" class="cmd-list"></div>
+      <div class="cmd-foot">
+        <span><kbd class="kbd">↑↓</kbd> Navigate</span>
+        <span><kbd class="kbd">Enter</kbd> Execute</span>
+        <span><kbd class="kbd">Ctrl+K</kbd> Toggle</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH VIEW -->
+  <section id="auth-view" class="auth-shell">
+    <div class="auth-card glass animate-rise">
+      <div class="brand-row">
+        <div class="logo-wrap lg" aria-hidden="true">
+          <svg class="pulse-logo" viewBox="0 0 64 64" fill="none">
+            <defs>
+              <linearGradient id="spGradLg" x1="0" y1="0" x2="64" y2="64">
+                <stop offset="0%" stop-color="var(--accent)" />
+                <stop offset="100%" stop-color="var(--accent-2)" />
+              </linearGradient>
+            </defs>
+            <circle class="logo-orbit" cx="32" cy="32" r="28" stroke="url(#spGradLg)" stroke-width="1.6" stroke-dasharray="14 8 4 8" />
+            <polygon class="logo-hex" points="32,8 53,20 53,44 32,56 11,44 11,20" stroke="url(#spGradLg)" stroke-width="2" fill="rgba(15,23,42,0.7)" />
+            <polyline class="logo-ekg" points="14,34 22,34 26,23 31,43 36,19 40,34 50,34" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            <circle class="logo-dot" cx="50" cy="34" r="2.6" fill="var(--accent)" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>SysPulse OS</h1>
+            <span class="ver-tag">PRO v2.5</span>
+          </div>
+          <p class="muted small">Enterprise Linux Telemetry &amp; Automated NOC Console</p>
+        </div>
+      </div>
+
+      <div class="auth-status-bar">
+        <span class="live-dot ok"></span>
+        <span>Kernel Telemetry Daemon Online • Encrypted JWT / OTP Auth</span>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="tab-btn active" data-auth-tab="login">Sign In</button>
+        <button class="tab-btn" data-auth-tab="register">Register (OTP)</button>
+        <button class="tab-btn" data-auth-tab="reset">Reset Password</button>
+      </div>
+
+      <div id="auth-banner" class="info-banner hidden"></div>
+
+      <!-- Sign In Form -->
+      <form id="form-login" class="auth-form">
+        <label>Username or Phone
+          <input type="text" id="login-identifier" placeholder="admin or +8801..." required autocomplete="username" />
+        </label>
+        <label>Password
+          <input type="password" id="login-password" placeholder="Enter password" required autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-glow full">Sign In to Command Center</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="form-register" class="auth-form hidden">
+        <div class="inline-row">
+          <label class="grow">Phone Number
+            <input type="text" id="reg-phone" placeholder="+88017XXXXXXXX" required />
+          </label>
+          <button type="button" id="btn-reg-otp" class="btn btn-outline align-end">Send OTP</button>
+        </div>
+        <div class="grid-2">
+          <label>6-Digit OTP
+            <input type="text" id="reg-otp" maxlength="6" placeholder="123456" required />
+          </label>
+          <label>Username
+            <input type="text" id="reg-username" placeholder="jdoe" required />
+          </label>
+        </div>
+        <label>Full Name
+          <input type="text" id="reg-fullname" placeholder="Jane Doe" required />
+        </label>
+        <label>Password
+          <input type="password" id="reg-password" placeholder="Min 6 characters" required />
+        </label>
+        <button type="submit" class="btn btn-primary btn-glow full">Verify OTP &amp; Create Account</button>
+      </form>
+
+      <!-- Reset Password Form -->
+      <form id="form-reset" class="auth-form hidden">
+        <div class="inline-row">
+          <label class="grow">Registered Phone
+            <input type="text" id="reset-phone" placeholder="+88017XXXXXXXX" required />
+          </label>
+          <button type="button" id="btn-reset-otp" class="btn btn-outline align-end">Send OTP</button>
+        </div>
+        <label>6-Digit OTP
+          <input type="text" id="reset-otp" maxlength="6" placeholder="123456" required />
+        </label>
+        <label>New Password
+          <input type="password" id="reset-password" placeholder="New strong password" required />
+        </label>
+        <button type="submit" class="btn btn-primary btn-glow full">Reset Password</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- APP VIEW -->
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar glass">
+      <div class="sidebar-head">
+        <div class="logo-wrap sm" aria-hidden="true">
+          <svg class="pulse-logo" viewBox="0 0 64 64" fill="none">
+            <defs>
+              <linearGradient id="spGradSm" x1="0" y1="0" x2="64" y2="64">
+                <stop offset="0%" stop-color="var(--accent)" />
+                <stop offset="100%" stop-color="var(--accent-2)" />
+              </linearGradient>
+            </defs>
+            <circle class="logo-orbit" cx="32" cy="32" r="28" stroke="url(#spGradSm)" stroke-width="1.8" stroke-dasharray="14 8 4 8" />
+            <polygon class="logo-hex" points="32,8 53,20 53,44 32,56 11,44 11,20" stroke="url(#spGradSm)" stroke-width="2.2" fill="rgba(15,23,42,0.8)" />
+            <polyline class="logo-ekg" points="14,34 22,34 26,23 31,43 36,19 40,34 50,34" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+            <circle class="logo-dot" cx="50" cy="34" r="2.8" fill="var(--accent)" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="sidebar-title">SysPulse OS</div>
+          <div class="sidebar-sub">
+            <span class="live-dot ok"></span>
+            <span id="sidebar-host">linux-host</span>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-open-cmd" class="cmd-trigger">
+        <span>Quick Command...</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-section="overview">
+          <span class="nav-ico">◈</span><span>Overview &amp; Telemetry</span>
+        </button>
+        <button class="nav-item" data-section="processes">
+          <span class="nav-ico">⚙</span><span>Process Manager</span>
+        </button>
+        <button class="nav-item" data-section="optimizer">
+          <span class="nav-ico">⚡</span><span>Resource Optimizer</span>
+        </button>
+        <button class="nav-item" data-section="security">
+          <span class="nav-ico">🛡</span><span>Security &amp; Alerts</span>
+        </button>
+        <button class="nav-item" data-section="reports">
+          <span class="nav-ico">▤</span><span>Executive Reports</span>
+        </button>
+        <button class="nav-item" data-section="support">
+          <span class="nav-ico">✉</span><span>Support Box</span>
+        </button>
+        <button class="nav-item" data-section="account">
+          <span class="nav-ico">◉</span><span>Account &amp; History</span>
+        </button>
+        <button class="nav-item admin-only hidden" data-section="admin">
+          <span class="nav-ico">★</span><span>Admin Console</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="theme-bar">
+          <span class="muted small">Theme</span>
+          <div class="theme-dots">
+            <button class="theme-dot active" data-theme-set="cyber" title="Cyber Cyan"></button>
+            <button class="theme-dot" data-theme-set="emerald" title="Emerald Matrix"></button>
+            <button class="theme-dot" data-theme-set="obsidian" title="Obsidian Violet"></button>
+          </div>
+        </div>
+        <div class="user-chip">
+          <div class="user-avatar" id="sb-user-avatar">U</div>
+          <div class="min-w-0">
+            <div class="user-name" id="sb-user-name">User</div>
+            <div class="user-meta" id="sb-user-meta">@user</div>
+          </div>
+        </div>
+        <button id="btn-logout" class="btn btn-danger full">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar glass">
+        <div>
+          <div class="topbar-title-row">
+            <h2 id="page-title">Live Telemetry Overview</h2>
+            <span id="live-clock" class="clock-chip">--:--:--</span>
+          </div>
+          <div class="muted small" id="page-subtitle">Real-time Linux kernel metrics via WebSocket</div>
+        </div>
+        <div class="topbar-right">
+          <button id="btn-pause-stream" class="btn btn-outline btn-xs" title="Pause or Resume live stream">⏸ Pause</button>
+          <button id="btn-export-json" class="btn btn-outline btn-xs" title="Export live telemetry JSON">⬇ JSON</button>
+          <button id="btn-fullscreen" class="btn btn-outline btn-xs" title="Fullscreen NOC Wall Mode">⛶ NOC</button>
+          <span id="ws-badge" class="pill pill-warn"><span class="live-dot warn"></span>CONNECTING</span>
+          <span id="alert-pill" class="pill pill-ok">0 Alerts</span>
+          <span id="role-pill" class="pill pill-cyan">USER</span>
+        </div>
+      </header>
+
+      <!-- 1. OVERVIEW -->
+      <section id="sec-overview" class="panel-section animate-section">
+        <div class="kpi-grid">
+          <!-- Health Gauge KPI -->
+          <div class="card kpi-card glass stagger-1">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">System Health</div>
+                <div class="kpi-value emerald" id="kpi-health">--</div>
+                <div class="kpi-sub" id="kpi-health-status">Calibrating...</div>
+              </div>
+              <svg class="radial-gauge" viewBox="0 0 80 80">
+                <circle class="gauge-bg" cx="40" cy="40" r="32" />
+                <circle class="gauge-fg" id="gauge-health" cx="40" cy="40" r="32" stroke="var(--emerald)" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- CPU Gauge KPI -->
+          <div class="card kpi-card glass stagger-2">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">CPU Utilization</div>
+                <div class="kpi-value cyan" id="kpi-cpu">--%</div>
+                <div class="kpi-sub" id="kpi-load">Load: -- / -- / --</div>
+              </div>
+              <svg class="radial-gauge" viewBox="0 0 80 80">
+                <circle class="gauge-bg" cx="40" cy="40" r="32" />
+                <circle class="gauge-fg" id="gauge-cpu" cx="40" cy="40" r="32" stroke="var(--accent)" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- RAM Gauge KPI -->
+          <div class="card kpi-card glass stagger-3">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Memory (RAM)</div>
+                <div class="kpi-value violet" id="kpi-mem">--%</div>
+                <div class="kpi-sub" id="kpi-mem-sub">-- / -- MB</div>
+              </div>
+              <svg class="radial-gauge" viewBox="0 0 80 80">
+                <circle class="gauge-bg" cx="40" cy="40" r="32" />
+                <circle class="gauge-fg" id="gauge-mem" cx="40" cy="40" r="32" stroke="var(--violet)" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Disk Gauge KPI -->
+          <div class="card kpi-card glass stagger-4">
+            <div class="kpi-top">
+              <div>
+                <div class="kpi-label">Root Disk (/)</div>
+                <div class="kpi-value emerald" id="kpi-disk">--%</div>
+                <div class="kpi-sub" id="kpi-disk-sub">-- / -- GB</div>
+              </div>
+              <svg class="radial-gauge" viewBox="0 0 80 80">
+                <circle class="gauge-bg" cx="40" cy="40" r="32" />
+                <circle class="gauge-fg" id="gauge-disk" cx="40" cy="40" r="32" stroke="var(--emerald)" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Network Card -->
+          <div class="card kpi-card glass stagger-5">
+            <div class="kpi-label">Network Throughput</div>
+            <div class="kpi-value amber" id="kpi-net">-- KB/s</div>
+            <div class="kpi-sub" id="kpi-net-sub">RX / TX</div>
+            <div class="net-bars">
+              <div class="net-bar-track"><div id="bar-net-rx" class="net-bar-fill rx"></div></div>
+              <div class="net-bar-track"><div id="bar-net-tx" class="net-bar-fill tx"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2-wide">
+          <div class="card glass chart-card">
+            <div class="card-head">
+              <div>
+                <h3>Live Resource Telemetry (CPU / RAM / Disk %)</h3>
+                <div class="muted small">Hover chart to inspect exact sample values</div>
+              </div>
+              <div class="inline-controls">
+                <div class="legend">
+                  <span><i class="dot dot-cyan"></i>CPU</span>
+                  <span><i class="dot dot-violet"></i>RAM</span>
+                  <span><i class="dot dot-emerald"></i>Disk</span>
+                </div>
+                <select id="chart-window" class="mini-select" title="Chart sample window">
+                  <option value="25">25 pts</option>
+                  <option value="45" selected>45 pts</option>
+                  <option value="80">80 pts</option>
+                </select>
+              </div>
+            </div>
+            <div class="chart-stage">
+              <canvas id="chart-resources" class="chart-canvas"></canvas>
+              <div id="tip-resources" class="chart-tooltip hidden"></div>
+            </div>
+          </div>
+
+          <div class="card glass chart-card">
+            <div class="card-head">
+              <div>
+                <h3>Network Throughput (KB/s)</h3>
+                <div class="muted small">Real-time ingress &amp; egress bandwidth</div>
+              </div>
+              <div class="legend">
+                <span><i class="dot dot-cyan"></i>RX</span>
+                <span><i class="dot dot-amber"></i>TX</span>
+              </div>
+            </div>
+            <div class="chart-stage">
+              <canvas id="chart-network" class="chart-canvas"></canvas>
+              <div id="tip-network" class="chart-tooltip hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3-overview">
+          <div class="card glass">
+            <div class="card-head"><h3>System Specifications</h3></div>
+            <div id="sys-specs" class="kv-grid"></div>
+          </div>
+          <div class="card glass">
+            <div class="card-head"><h3>Smart Diagnostics</h3></div>
+            <ul id="diag-recs" class="rec-list"></ul>
+          </div>
+          <div class="card glass">
+            <div class="card-head">
+              <h3>Live Telemetry Feed</h3>
+              <span class="pill pill-cyan"><span class="live-dot ok"></span>STREAM</span>
+            </div>
+            <div id="live-feed" class="live-feed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PROCESSES -->
+      <section id="sec-processes" class="panel-section hidden animate-section">
+        <div class="card glass">
+          <div class="card-head">
+            <div>
+              <h3>Active Linux Processes</h3>
+              <div class="muted small">Click headers to sort • Real-time CPU/RAM utilization bars</div>
+            </div>
+            <div class="inline-controls">
+              <div class="chip-group" id="proc-chips">
+                <button class="chip active" data-pfilter="all">All</button>
+                <button class="chip" data-pfilter="cpu">High CPU</button>
+                <button class="chip" data-pfilter="mem">High RAM</button>
+                <button class="chip" data-pfilter="zombie">Zombies</button>
+              </div>
+              <input type="text" id="proc-filter" placeholder="Search PID, name, user..." />
+              <button id="btn-refresh-procs" class="btn btn-outline">Refresh</button>
+            </div>
+          </div>
+          <div id="zombie-banner" class="info-banner hidden"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="sortable" data-sort="pid">PID ↕</th>
+                  <th class="sortable" data-sort="user">User ↕</th>
+                  <th class="sortable" data-sort="name">Process ↕</th>
+                  <th class="sortable" data-sort="cpu">CPU % ↕</th>
+                  <th class="sortable" data-sort="mem">RAM % ↕</th>
+                  <th>State</th>
+                  <th>Nice</th>
+                  <th class="admin-only hidden">Admin Controls</th>
+                </tr>
+              </thead>
+              <tbody id="proc-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. OPTIMIZER -->
+      <section id="sec-optimizer" class="panel-section hidden animate-section">
+        <div class="grid-2">
+          <div class="card glass">
+            <div class="card-head"><h3>Quick Maintenance Actions</h3></div>
+            <p class="muted small">Administrator privileges are required to drop kernel page caches or clean temporary directories.</p>
+            <div class="action-stack">
+              <button id="btn-clear-cache" class="btn btn-primary btn-glow admin-only hidden">⚡ Clear RAM PageCache</button>
+              <button id="btn-clean-tmp" class="btn btn-outline admin-only hidden">🧹 Clean /tmp Temporary Files</button>
+              <div id="opt-non-admin" class="muted small">Read-only mode: sign in as Admin to execute maintenance triggers.</div>
+            </div>
+            <pre id="opt-output" class="code-box hidden"></pre>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head"><h3>Large Files Scanner</h3></div>
+            <div class="inline-row">
+              <input type="text" id="scan-path" class="grow" placeholder="Directory path (leave blank for Home)" />
+              <button id="btn-scan-files" class="btn btn-primary btn-glow">Scan</button>
+            </div>
+            <div class="table-wrap mt-12">
+              <table>
+                <thead><tr><th>Size</th><th>Path</th></tr></thead>
+                <tbody id="large-files-tbody"><tr><td colspan="2" class="muted">Click Scan to inspect largest files.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SECURITY & ALERTS -->
+      <section id="sec-security" class="panel-section hidden animate-section">
+        <div class="grid-2">
+          <div class="card glass">
+            <div class="card-head">
+              <h3>Linux Security Audit</h3>
+              <button id="btn-refresh-audit" class="btn btn-outline">Run Audit</button>
+            </div>
+            <div id="audit-summary" class="kv-grid"></div>
+            <h4 class="subhead">Open Listening Ports</h4>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Protocol</th><th>Local Address</th></tr></thead>
+                <tbody id="ports-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head"><h3>Threshold Settings</h3></div>
+            <form id="form-settings" class="stack-form">
+              <div class="grid-3">
+                <label>CPU Limit (%)
+                  <input type="number" id="set-cpu" min="10" max="100" step="1" required />
+                </label>
+                <label>RAM Limit (%)
+                  <input type="number" id="set-mem" min="10" max="100" step="1" required />
+                </label>
+                <label>Disk Limit (%)
+                  <input type="number" id="set-disk" min="10" max="100" step="1" required />
+                </label>
+              </div>
+              <label>Support Receiver Email
+                <input type="email" id="set-email" required />
+              </label>
+              <button type="submit" class="btn btn-primary btn-glow admin-only hidden">Save Thresholds</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card glass mt-16">
+          <div class="card-head">
+            <h3>System Threshold Alerts</h3>
+            <button id="btn-refresh-alerts" class="btn btn-outline">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Time</th><th>Severity</th><th>Metric</th><th>Message</th><th>Status</th><th class="admin-only hidden">Action</th></tr>
+              </thead>
+              <tbody id="alerts-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. REPORTS -->
+      <section id="sec-reports" class="panel-section hidden animate-section">
+        <div class="card glass">
+          <div class="card-head">
+            <div>
+              <h3>Executive PDF Reports</h3>
+              <p class="muted small">Generate full system health snapshots with charts, top processes, and security summaries.</p>
+            </div>
+            <button id="btn-gen-pdf" class="btn btn-primary btn-glow">Generate New PDF Report</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Filename</th><th>Size</th><th>Created (UTC)</th><th>Download</th></tr></thead>
+              <tbody id="reports-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. SUPPORT BOX -->
+      <section id="sec-support" class="panel-section hidden animate-section">
+        <div class="grid-2">
+          <div class="card glass">
+            <div class="card-head"><h3>Submit Support Ticket</h3></div>
+            <form id="form-ticket" class="stack-form">
+              <div class="grid-2">
+                <label>Your Email
+                  <input type="email" id="tk-email" placeholder="you@domain.com" required />
+                </label>
+                <label>Category
+                  <select id="tk-category">
+                    <option>Technical</option>
+                    <option>Performance</option>
+                    <option>Security</option>
+                    <option>Account</option>
+                  </select>
+                </label>
+              </div>
+              <label>Subject
+                <input type="text" id="tk-subject" placeholder="Short summary of the issue" required />
+              </label>
+              <label>Message
+                <textarea id="tk-message" rows="4" placeholder="Describe the issue in detail..." required></textarea>
+              </label>
+              <button type="submit" class="btn btn-primary btn-glow">Send to Support Box</button>
+            </form>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head">
+              <h3>Support Tickets</h3>
+              <button id="btn-refresh-tickets" class="btn btn-outline">Refresh</button>
+            </div>
+            <div id="tickets-list" class="ticket-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. ACCOUNT & HISTORY -->
+      <section id="sec-account" class="panel-section hidden animate-section">
+        <div class="grid-2">
+          <div class="card glass">
+            <div class="card-head"><h3>Update Profile &amp; Login ID</h3></div>
+            <form id="form-profile" class="stack-form">
+              <label>Full Name
+                <input type="text" id="prof-fullname" required />
+              </label>
+              <label>Username (Login ID)
+                <input type="text" id="prof-username" required />
+              </label>
+              <label>Phone Number
+                <input type="text" id="prof-phone" required />
+              </label>
+              <label>Current Password (to confirm)
+                <input type="password" id="prof-curpass" required />
+              </label>
+              <button type="submit" class="btn btn-primary btn-glow">Save Profile Changes</button>
+            </form>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head"><h3>Change Password</h3></div>
+            <form id="form-changepass" class="stack-form">
+              <label>Current Password
+                <input type="password" id="cp-current" required />
+              </label>
+              <label>New Password
+                <input type="password" id="cp-new" placeholder="Min 6 characters" required />
+              </label>
+              <button type="submit" class="btn btn-primary btn-glow">Update Password</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card glass mt-16">
+          <div class="card-head">
+            <h3>My Login History</h3>
+            <button id="btn-refresh-my-logins" class="btn btn-outline">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Status</th><th>Reason</th><th>IP Address</th><th>User Agent</th></tr></thead>
+              <tbody id="my-login-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. ADMIN CONSOLE -->
+      <section id="sec-admin" class="panel-section hidden animate-section">
+        <div class="card glass">
+          <div class="card-head">
+            <h3>User Management</h3>
+            <button id="btn-refresh-admin" class="btn btn-outline">Refresh All</button>
+          </div>
+
+          <form id="form-admin-create" class="inline-form">
+            <input type="text" id="au-fullname" placeholder="Full Name" required />
+            <input type="text" id="au-username" placeholder="Username" required />
+            <input type="text" id="au-phone" placeholder="+8801..." required />
+            <input type="password" id="au-password" placeholder="Password" required />
+            <select id="au-role">
+              <option value="user">user</option>
+              <option value="admin">admin</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-glow">Create User</button>
+          </form>
+
+          <div class="table-wrap mt-12">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Name</th><th>Username</th><th>Phone</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="admin-users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-16">
+          <div class="card glass">
+            <div class="card-head"><h3>Global Login History</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Time</th><th>User</th><th>Status</th><th>IP</th><th>Reason</th></tr></thead>
+                <tbody id="admin-logins-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head"><h3>System Audit Trail</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+                <tbody id="admin-audit-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
